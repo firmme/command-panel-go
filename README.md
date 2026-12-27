@@ -11,8 +11,16 @@ Windows 命令与脚本管理器，使用 .NET 10 + WPF。后台托盘负责管�
 在 Windows 仓库根目录，用 PowerShell 7 和 .NET 10 SDK：
 
 ```powershell
-.\native\build.ps1 -Version 2.0.0 -Output portable
+.\native\build.ps1 -Version 2.0.1 -Output portable
 ```
+
+默认精简版需安装一次 .NET 10 Desktop Runtime x64：
+
+```powershell
+winget install --id Microsoft.DotNet.DesktopRuntime.10 -e --architecture x64
+```
+
+也可双击发行包附带的 install-dotnet-runtime.cmd。独立版构建追加 -Deployment Standalone。
 
 构建产物位于 `build/portable/CommandPanel.exe`，默认使用原有数据目录；如需独立试用，请使用 `--preview` 参数。
 

@@ -57,7 +57,7 @@ record Row(Entry Item, int Pid = 0, DateTimeOffset? Start = null, DateTimeOffset
     }
 }
 record Preferences(string Theme = "System", bool Sound = true);
-record Release(string Version, string Notes, long Id, long Size, string Hash, bool Ignored = false);
+record Release(string Version, string Notes, long Id, long Size, string Hash, bool Ignored = false, bool Slim = false);
 record Reply(string? Error = null, Row[]? Rows = null, long Revision = 0, Preferences? Settings = null, bool Startup = false, Release? Update = null, string? CommandId = null, string? LogText = null);
 static class Link
 {

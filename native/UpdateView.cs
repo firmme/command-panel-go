@@ -31,6 +31,7 @@ public partial class MainWindow
                 panel.Children.Add(t);
             }
             AddTop(Updates.Current + "  →  " + info.Version + (info.Ignored ? "   此版本之前已被忽略" : ""));
+            AddTop((info.Slim ? "精简版" : "独立版") + $" · {info.Size / 1048576.0:0.0} MiB");
             AddTop("升级将停止运行中的命令，重启后恢复。");
             var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             DockPanel.SetDock(actions, Dock.Bottom);

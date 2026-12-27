@@ -1,8 +1,16 @@
 # 命令面板 · Windows 原生版
 
-Windows x64，.NET 10 自包含单文件。托盘和窗口用同一个 EXE 的不同进程模式，WPF 按需加载。双击 EXE 使用当前用户正式配置，首次安装没有命令时显示空列表；使用 --preview 进入独立预览。关闭窗口只退出 WPF 进程。左击托盘图标、托盘菜单「打开面板」或再次运行 EXE 可重新打开。托盘「退出程序」会停止所有受管任务。
+Windows x64，.NET 10 单文件；默认精简版共享系统 Desktop Runtime，独立版内置压缩运行时。托盘和窗口用同一个 EXE 的不同进程模式，WPF 按需加载。双击 EXE 使用当前用户正式配置，首次安装没有命令时显示空列表；使用 --preview 进入独立预览。关闭窗口只退出 WPF 进程。左击托盘图标、托盘菜单「打开面板」或再次运行 EXE 可重新打开。托盘「退出程序」会停止所有受管任务。
 
-正式发布包为未签名自包含 Windows x64 可执行文件。初次启动会在用户临时目录提取 .NET 原生组件。保留同目录的 AvalonEdit-LICENSE.txt。没有 WebView2 依赖。不要将测试程序覆盖到正式程序上。
+正式包为未签名 Windows x64 可执行文件。精简版只需一次安装 .NET 10 Desktop Runtime；独立版不需安装依赖，首次启动可能解压运行时。保留同目录的 AvalonEdit-LICENSE.txt。没有 WebView2 依赖。不要将测试程序覆盖到正式程序上。
+
+## 安装运行时
+
+推荐精简版。依赖只需安装一次：
+```powershell
+winget install --id Microsoft.DotNet.DesktopRuntime.10 -e --architecture x64
+```
+或双击发行包附带的 install-dotnet-runtime.cmd，无法使用 WinGet 时会打开微软官方下载页。无需 .NET SDK。安装后再打开精简版。
 
 ## 数据隔离
 
@@ -36,11 +44,11 @@ Windows x64，.NET 10 自包含单文件。托盘和窗口用同一个 EXE 的�
 在仓库根目录使用 PowerShell 7.4 或更高版本和 .NET 10 SDK。脚本优先使用 build\sdk10 下的本地 SDK，其次使用 PATH。首次还原访问 NuGet，日志视图使用原生 WPF 控件 [AvalonEdit](https://avalonedit.net/) 6.3.1.120。
 
 ```powershell
-.\native\build.ps1 -Version 2.0.0 -Output portable
+.\native\build.ps1 -Version 2.0.1 -Output portable
 .\native\tools\verify.ps1 -App portable
 ```
 
-输出位于 build\portable。复测时用 -Report 指定新的结果子目录。-CheckBackup 对正式配置只读，使用内存快照并读取匹配日志，不执行真实命令。-IncludeOnline 使用更新器对原仓库进行只读检查。其余测试只用随机测试目录及本地进程。正式发布版本为 2.0.0；隔离测试使用 CP_HOME 或 --preview。
+输出位于 build\portable。复测时用 -Report 指定新的结果子目录。-CheckBackup 对正式配置只读，使用内存快照并读取匹配日志，不执行真实命令。-IncludeOnline 使用更新器对原仓库进行只读检查。其余测试只用随机测试目录及本地进程。正式发布版本为 2.0.1；隔离测试使用 CP_HOME 或 --preview。
 
 Go 对照还需要 go.mod 对应工具链、Node 与 frontend 依赖。在根目录先构建基线，再运行下列命令。基准会打开临时窗口并终止自己的测试进程，请勿用于管理真实任务。选择未使用的 Set 名称。
 
@@ -55,7 +63,7 @@ Go 对照还需要 go.mod 对应工具链、Node 与 frontend 依赖。在根目
 
 ## 更新
 
-沿用 firmme/command-panel-go 的 GitHub Releases，使用 GH_TOKEN 或 GitHub CLI 已登录用户。启动检查失败保持静默，手动检查包含已忽略版本。只接受高于当前版本的稳定发布，本机文件名为 command-panel-windows-amd64.exe。下载大小不得超过 200 MiB，校验 Release 提供的 SHA-256、原生产品标识 CommandPanel.Native 和版本号。原 Go 二进制不具备原生恢复协议，不能作为本程序升级包。
+沿用 firmme/command-panel-go 的 GitHub Releases，使用 GH_TOKEN 或 GitHub CLI 已登录用户。启动检查失败保持静默，手动检查包含已忽略版本。只接受高于当前版本的稳定发布，优先选择 command-panel-windows-amd64-slim.exe（需已装运行时），缺少运行时则选择兼容独立版 command-panel-windows-amd64.exe。旧版客户端仍识别兼容独立版。下载大小不得超过 200 MiB，校验 Release 提供的 SHA-256、原生产品标识 CommandPanel.Native 和版本号。原 Go 二进制不具备原生恢复协议，不能作为本程序升级包。
 
 升级需用户确认，安装目录须可写并容纳下载、临时助手和备份。更新前记录活动 ID，停止任务，更换文件并验证新后台可响应后恢复这些任务。升级不会再次执行其他自动运行项。启动失败时自动还原旧文件并重启，失败记录写入 rollback.txt。若系统断电中断替换，先确认后台已退出，保留现场文件，按人工回退步骤恢复。
 

@@ -59,7 +59,43 @@ sealed class Updates
         return Regex.IsMatch(s, @"^(0|[1-9]\d*)(\.(0|[1-9]\d*)){0,2}$") &&
             Version.TryParse(string.Join(".", s.Split('.').Concat(["0", "0"]).Take(3)), out var v) ? v : null;
     }
-    public static Release? Select(JsonArray releases, string current, string ignored, bool manual)
+    public static bool HasDesktopRuntime()
+    {
+        // Apphost honors an explicit architecture-specific DOTNET_ROOT first.
+        string? configured = Environment.GetEnvironmentVariable(
+            RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "DOTNET_ROOT_ARM64" : "DOTNET_ROOT_X64");
+        configured = string.IsNullOrWhiteSpace(configured) ? Environment.GetEnvironmentVariable("DOTNET_ROOT") : configured;
+        var roots = new List<string>();
+        if (!string.IsNullOrWhiteSpace(configured)) roots.Add(configured);
+        else
+        {
+            roots.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "dotnet"));
+            try
+            {
+                using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\dotnet\Setup\InstalledVersions\" + (RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : "x64"));
+                if (key?.GetValue("InstallLocation") is string p) roots.Add(p);
+            }
+            catch (System.Security.SecurityException) { }
+        }
+        foreach (var root in roots)
+        {
+            try
+            {
+                var desktop = Path.Combine(root, "shared", "Microsoft.WindowsDesktop.App");
+                var core = Path.Combine(root, "shared", "Microsoft.NETCore.App");
+                var fxr = Path.Combine(root, "host", "fxr");
+                if (!Directory.Exists(desktop) || !Directory.Exists(core) || !Directory.Exists(fxr)) continue;
+                bool Stable10(string dir) => Version.TryParse(Path.GetFileName(dir), out var v) && v.Major == 10;
+                if (Directory.EnumerateDirectories(desktop).Any(d => Stable10(d) && File.Exists(Path.Combine(d,"PresentationFramework.dll"))
+                    && File.Exists(Path.Combine(core,Path.GetFileName(d),"coreclr.dll")))
+                    && Directory.EnumerateDirectories(fxr).Any(d => Stable10(d) && File.Exists(Path.Combine(d,"hostfxr.dll")))) return true;
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        return false;
+    }
+    public static Release? Select(JsonArray releases, string current, string ignored, bool manual, bool preferSlim = false)
     {
         var best = releases.Where(r => r != null && r["draft"]?.GetValue<bool>() != true && r["prerelease"]?.GetValue<bool>() != true)
             .Select(r => (r, tag: ((string?)r!["tag_name"] ?? "").TrimStart('v')))
@@ -72,7 +108,9 @@ sealed class Updates
             Architecture.Arm64 => "arm64",
             _ => "386"
         };
-        var a = best.r["assets"]?.AsArray().FirstOrDefault(a => (string?)a?["name"] == $"command-panel-windows-{arch}.exe")
+        var assets = best.r["assets"]?.AsArray();
+        var slim = preferSlim ? assets?.FirstOrDefault(a => (string?)a?["name"] == $"command-panel-windows-{arch}-slim.exe") : null;
+        var a = slim ?? assets?.FirstOrDefault(a => (string?)a?["name"] == $"command-panel-windows-{arch}.exe")
             ?? throw new IOException("发布中缺少当前架构的更新文件");
         string digest = (string?)a["digest"] ?? "";
         long size = (long?)a["size"] ?? 0, id = (long?)a["id"] ?? 0;
@@ -80,7 +118,7 @@ sealed class Updates
             throw new IOException("更新大小或 SHA-256 无效");
         if (!manual && best.tag == ignored)
             return null;
-        return new(best.tag, (string?)best.r["body"] ?? "", id, size, digest[7..], best.tag == ignored);
+        return new(best.tag, (string?)best.r["body"] ?? "", id, size, digest[7..], best.tag == ignored, slim != null);
     }
     public async Task<Release?> Check(bool manual, CancellationToken ct)
     {
@@ -93,7 +131,7 @@ sealed class Updates
             await r.Content.LoadIntoBufferAsync(4 << 20, timeout.Token);
             var list = JsonNode.Parse(await r.Content.ReadAsByteArrayAsync(timeout.Token))!.AsArray();
             string ignored = (string?)Disk.Read(settings, new JsonObject())["ignoredVersion"] ?? "";
-            var next = Select(list, Current, ignored, manual);
+            var next = Select(list, Current, ignored, manual, HasDesktopRuntime());
             if (next != null)
                 offered = next;
             return next;
@@ -137,6 +175,7 @@ sealed class Updates
             var update = offered;
             if (update == null || update.Version != version)
                 throw new IOException("请重新检查更新");
+            if (update.Slim && !HasDesktopRuntime()) throw new IOException("缺少 .NET 10 Desktop Runtime，请安装依赖后重新检查更新");
             using var r = await Get("/assets/" + update.Id, timeout.Token);
             using (var f = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, true))
             {

@@ -8,7 +8,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>icon.ico</ApplicationIcon>
-    <Product>CommandPanel.Native</Product><Version>2.0.0</Version>
+    <Product>CommandPanel.Native</Product><Version>2.0.1</Version>
     <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
   </PropertyGroup>
   <ItemGroup><Compile Remove="tests\**" /></ItemGroup>

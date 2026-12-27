@@ -29,13 +29,14 @@ static class Updating
         var bytes = RandomNumberGenerator.GetBytes(100);
         string digest = Convert.ToHexString(SHA256.HashData(bytes));
         var feed = new JsonArray();
-        foreach (var tag in new[] { "v1.2.0", "v1.10.0", "v4.0.0-rc.1", "v5.0.0", "v6.0.0" })
+        int major = Version.Parse(Updates.Current).Major + 1; string best = $"{major}.10.0"; string older = $"{major}.1.0"; string draft = $"v{major+2}.0.0"; string preview = $"v{major+3}.0.0";
+        foreach (var tag in new[] { $"v{major}.2.0", "v"+best, $"v{major+1}.0.0-rc.1", draft, preview })
         {
             feed.Add(new JsonObject
             {
                 ["tag_name"] = tag,
-                ["draft"] = tag == "v5.0.0",
-                ["prerelease"] = tag == "v6.0.0",
+                ["draft"] = tag == draft,
+                ["prerelease"] = tag == preview,
                 ["assets"] = new JsonArray(new JsonObject
                 {
                     ["name"] = "command-panel-windows-amd64.exe",
@@ -53,10 +54,10 @@ static class Updating
         try
         {
             var release = (await updates.Check(false, default))!;
-            Test(fixture.Auth && release.Version == "1.10.0", "authenticated stable release selection");
-            updates.Ignore("v1.10.0");
+            Test(fixture.Auth && release.Version == best, "authenticated stable release selection");
+            updates.Ignore("v"+best);
             Test(await updates.Check(false, default) == null && (await updates.Check(true, default))!.Ignored, "ignore and manual override");
-            Test(Updates.Select(feed, "1.10.0", "", true) == null, "current release");
+            Test(Updates.Select(feed, best, "", true) == null, "current release");
             using var output = new MemoryStream();
             await Updates.Verify(new MemoryStream(bytes), output, release, default);
             Test(output.ToArray().SequenceEqual(bytes), "SHA-256 and size");
@@ -70,6 +71,12 @@ static class Updating
                 catch (IOException) { rejected = true; }
                 Test(rejected, "reject invalid update");
             }
+            var list = feed[1]!["assets"]!.AsArray();
+            list.Add(new JsonObject { ["name"] = "command-panel-windows-amd64-slim.exe", ["size"] = 7L, ["id"] = 2L, ["digest"] = "sha256:" + digest });
+            Test(Updates.Select(feed, older, "", true, true)?.Slim == true, "installed runtime selects slim");
+            Test(Updates.Select(feed, older, "", true, false)?.Slim == false, "missing runtime selects standalone");
+            list.RemoveAt(1);
+            Test(Updates.Select(feed, older, "", true, true)?.Slim == false, "legacy release fallback");
             var asset = feed[1]!["assets"]![0]!;
             foreach (var key in new[] { "digest", "name" })
             {
@@ -78,7 +85,7 @@ static class Updating
                 bool rejected = false;
                 try
                 {
-                    Updates.Select(feed, "1.1.0", "", true);
+                    Updates.Select(feed, older, "", true);
                 }
                 catch (IOException) { rejected = true; }
                 Test(rejected, "reject " + key);

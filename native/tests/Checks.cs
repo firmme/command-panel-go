@@ -34,6 +34,7 @@ if (args.Length > 0 && args[0] == "cycle") { await Lifecycle.Check(args[1], args
 if (args.Length > 0 && args[0] == "view") { await View.Check(args[1], args[2]); return; }
 if (args.Length > 0 && args[0] == "backup") { Storage.Backup(); return; }
 if (args.Length > 0 && args[0] == "engine") { new Store().Load(); await Engine.Tree(); await Engine.Stress(); await Engine.Log(); return; }
+if (args.Length > 0 && args[0] == "update-provider") { await Updating.Provider(); return; }
 if (args.Length > 0 && args[0] == "update") { await Updating.Provider(); await Updating.Replace(args[1], args[2], args[3] == "fail"); return; }
 if (args.Length > 0 && args[0] == "tray") { await Tray.Check(); return; }
 if (args.Length > 0 && args[0] == "online")
