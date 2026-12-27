@@ -1,0 +1,77 @@
+<Window x:Class="Panel.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:edit="http://icsharpcode.net/sharpdevelop/avalonedit" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="命令面板" Width="1100" Height="750" MinWidth="740" MinHeight="460" WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
+ FontFamily="Segoe UI Variable Text, Microsoft YaHei UI" FontSize="14" TextOptions.TextFormattingMode="Display">
+ <Window.Resources>
+  <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Margin" Value="3,0"/><Setter Property="Padding" Value="13,6"/><Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+ </Window.Resources>
+ <Border Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"><Grid Margin="20,12,20,14">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <DockPanel Margin="0,0,0,14">
+   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+    <Button x:Name="Archive" Content="归档" Click="ArchiveClick"/>
+    <Button x:Name="Check" Content="检查更新" Click="Manual"/>
+    <Button Content="&#xE713;" FontFamily="Segoe Fluent Icons" FontSize="16" ToolTip="设置" AutomationProperties.Name="设置" Click="Settings"/>
+    <Button Content="＋  新增命令" Click="Add" Style="{DynamicResource AccentButtonStyle}" Margin="9,0,0,0" Padding="16,7"/>
+   </StackPanel>
+   <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+    <TextBlock x:Name="Heading" Text="我的命令" FontSize="23" FontWeight="SemiBold"/>
+    <TextBlock x:Name="Summary" VerticalAlignment="Center" Opacity=".68" Margin="16,3,0,0"/>
+   </StackPanel>
+  </DockPanel>
+  <ListBox x:Name="Rows" Grid.Row="1" BorderThickness="0" Background="Transparent" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
+   <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,0,4,6"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+     <Border x:Name="Card" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="7"><ContentPresenter/></Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}"/></Trigger>
+      <Trigger Property="IsSelected" Value="True"><Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+   </Style></ListBox.ItemContainerStyle>
+   <ListBox.ItemTemplate><DataTemplate>
+    <Grid Margin="10,10,12,10" AllowDrop="True" Drop="Dropped" Background="Transparent">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="25"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <TextBlock Text="⠿" FontSize="19" Opacity=".48" Cursor="SizeAll" ToolTip="拖动排序" VerticalAlignment="Center" Visibility="{Binding Active}" MouseMove="Drag"/>
+     <StackPanel Grid.Column="1" Margin="2,0,14,0">
+      <DockPanel>
+       <Ellipse Width="9" Height="9" Fill="{Binding Dot}" Margin="0,1,10,0"/>
+       <TextBlock DockPanel.Dock="Right" Text="{Binding State}" FontSize="13" VerticalAlignment="Center" Opacity=".8"/>
+       <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="16" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+      <TextBlock Loaded="Highlight" DataContextChanged="Rebind" FontFamily="Cascadia Mono,Consolas" FontSize="13" Margin="19,4,0,2" ToolTip="{Binding Item.Command}" TextTrimming="CharacterEllipsis"/>
+      <TextBlock Loaded="Note" DataContextChanged="NewNote" Margin="19,0,0,2" TextWrapping="Wrap" FontSize="13" Visibility="{Binding HasNote}"/>
+      <TextBlock Text="{Binding Details}" ToolTip="{Binding Details}" Opacity=".67" Margin="19,0,0,0" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
+     </StackPanel>
+     <StackPanel Orientation="Horizontal" Grid.Column="2">
+      <Button Content="{Binding Action}" Tag="{Binding Op}" MinWidth="78" Click="Act"/>
+      <Button Content="日志" Tag="log" Visibility="{Binding Active}" Click="Act"/>
+      <Button Content="&#xE712;" FontFamily="Segoe Fluent Icons" Padding="9,7" ToolTip="更多操作" AutomationProperties.Name="更多操作" Click="More"/>
+     </StackPanel>
+    </Grid>
+   </DataTemplate></ListBox.ItemTemplate>
+  </ListBox>
+  <StackPanel Grid.Row="1" x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+   <TextBlock Text="&#xE756;" FontFamily="Segoe Fluent Icons" FontSize="38" HorizontalAlignment="Center" Opacity=".6"/>
+   <TextBlock x:Name="Hint" Margin="0,16" FontSize="16" Opacity=".8"/>
+  </StackPanel>
+  <Border Grid.Row="2" x:Name="LogPanel" Visibility="Collapsed" BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" CornerRadius="7" Padding="9" Margin="0,8,0,0">
+   <StackPanel>
+    <DockPanel>
+     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+      <Button Content="打开日志" Click="OpenLog"/>
+      <Button Content="清空" Click="Clear"/>
+      <Button Content="&#xE711;" FontFamily="Segoe Fluent Icons" ToolTip="关闭日志" Click="CloseLog"/>
+     </StackPanel>
+     <TextBlock x:Name="LogName" Cursor="Hand" MouseLeftButtonUp="Fold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontWeight="SemiBold" Padding="6,6"/>
+    </DockPanel>
+    <edit:TextEditor x:Name="Output" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Margin="0,7,0,0" FontFamily="Cascadia Mono,Consolas" IsReadOnly="True" WordWrap="True" FontSize="13"
+     Height="235" Padding="10,6" VerticalScrollBarVisibility="Auto" PreviewMouseRightButtonDown="LogMenu" PreviewMouseLeftButtonUp="LogClick" MouseMove="LogHover"/>
+   </StackPanel>
+  </Border>
+  <TextBlock Grid.Row="3" x:Name="Notice" TextWrapping="Wrap" Margin="0,4,0,0" Opacity=".85"/>
+ </Grid>
+</Border></Window>
